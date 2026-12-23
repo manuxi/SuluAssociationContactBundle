@@ -4,7 +4,6 @@ association_contact:
     section:
         membership: "Membership"
         name_additions: "Name additions"
-        study: "Study"
         personal: "Personal data"
     membership:
         member_status: "Status"
@@ -15,8 +14,8 @@ association_contact:
         membership_notes: "Notes on membership"
         display_type: "Display on Website"
     name_additions:
-        prefix: "Prefix"
-        suffix: "Suffix"
+        member_prefix: "Prefix"
+        member_suffix: "Suffix"
     personal:
         annotations: "Personal Notes"
         motivation: "Motivation"
@@ -38,7 +37,7 @@ association_contact:
             guest: "G"
         long:
             active: "Active Member"
-            passive: "Passives Member"
+            passive: "Passive Member"
             honorary: "Honorary Member"
             supporting: "Supporting Member"
             founding: "Founding Member"

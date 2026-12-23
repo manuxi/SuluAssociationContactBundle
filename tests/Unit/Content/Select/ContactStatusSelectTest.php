@@ -101,4 +101,28 @@ class ContactStatusSelectTest extends TestCase
             self::assertArrayHasKey($key, $values, "Missing status key: {$key}");
         }
     }
+
+    public function testDescriptionsUseTheDescriptionTexts(): void
+    {
+        $descriptions = array_column($this->statusSelect->getValues(), 'descr', 'name');
+
+        self::assertSame('association_contact.status.none', $descriptions['']);
+        self::assertSame(
+            'association_contact.status.description.active',
+            $descriptions['association_contact.status.short.active']
+        );
+        self::assertCount(11, preg_grep('/^association_contact\.status\.description\./', $descriptions));
+    }
+
+    public function testDefaultValueIsOneOfTheOfferedValues(): void
+    {
+        $translator = $this->createMock(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(
+            fn (string $id) => 'association_contact.status.short.active' === $id ? 'AM' : $id
+        );
+        $statusSelect = new ContactStatusSelect($translator);
+
+        self::assertSame('AM', $statusSelect->getDefaultValue());
+        self::assertContains('AM', array_column($statusSelect->getValues(), 'name'));
+    }
 }

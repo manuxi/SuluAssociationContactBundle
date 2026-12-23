@@ -39,17 +39,17 @@ class ContactStatusSelect
     ];
     private array $descriptionTypesMap = [
         ''                                              => 'association_contact.status.none',
-        'association_contact.status.short.board'        => 'association_contact.status.plural.long.board',
-        'association_contact.status.short.honorary'     => 'association_contact.status.plural.long.honorary',
-        'association_contact.status.short.supporting'   => 'association_contact.status.plural.long.supporting',
-        'association_contact.status.short.founding'     => 'association_contact.status.plural.long.founding',
-        'association_contact.status.short.youth'        => 'association_contact.status.plural.long.youth',
-        'association_contact.status.short.active'       => 'association_contact.status.plural.long.active',
-        'association_contact.status.short.passive'      => 'association_contact.status.plural.long.passive',
-        'association_contact.status.short.probationary' => 'association_contact.status.plural.long.probationary',
-        'association_contact.status.short.external'     => 'association_contact.status.plural.long.external',
-        'association_contact.status.short.dormant'      => 'association_contact.status.plural.long.dormant',
-        'association_contact.status.short.guest'        => 'association_contact.status.plural.long.guest',
+        'association_contact.status.short.board'        => 'association_contact.status.description.board',
+        'association_contact.status.short.honorary'     => 'association_contact.status.description.honorary',
+        'association_contact.status.short.supporting'   => 'association_contact.status.description.supporting',
+        'association_contact.status.short.founding'     => 'association_contact.status.description.founding',
+        'association_contact.status.short.youth'        => 'association_contact.status.description.youth',
+        'association_contact.status.short.active'       => 'association_contact.status.description.active',
+        'association_contact.status.short.passive'      => 'association_contact.status.description.passive',
+        'association_contact.status.short.probationary' => 'association_contact.status.description.probationary',
+        'association_contact.status.short.external'     => 'association_contact.status.description.external',
+        'association_contact.status.short.dormant'      => 'association_contact.status.description.dormant',
+        'association_contact.status.short.guest'        => 'association_contact.status.description.guest',
     ];
     private string $defaultValue = 'association_contact.status.short.active';
 
@@ -106,9 +106,12 @@ class ContactStatusSelect
         return $values;
     }
 
+    /**
+     * The stored value of the default status, in the form the selection offers it.
+     */
     public function getDefaultValue(): string
     {
-        return $this->defaultValue;
+        return $this->translator->trans($this->defaultValue, [], 'admin');
     }
 
 }

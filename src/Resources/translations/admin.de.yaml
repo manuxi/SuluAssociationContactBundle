@@ -2,7 +2,6 @@ association_contact:
     additional_data:
         "Mitgliedsdaten"
     section:
-        general: "Allgemein"
         membership: "Mitgliedschaft"
         name_additions: "Namenszusätze"
         personal: "Persönlich"
@@ -81,11 +80,10 @@ association_contact:
             breadcrumbs: "Zielseiten für Breadcrumbs"
         toggle_header: "Header anzeigen"
         toggle_hero: "Standard Hero anzeigen"
-        toggle_banner: "Standard Banner anzeigen"
         toggle_breadcrumbs: "Breadcrumbs anzeigen"
         page_members: "Übersichtsseite Alle Mitglieder"
         page_members_active: "Übersichtsseite Aktive Mitglieder"
-        page_members_passive: "Übersichtsseite Inaktive Mitglieder"
+        page_members_passive: "Übersichtsseite Passive Mitglieder"
         page_members_honorary: "Übersichtsseite Ehrenmitglieder"
         page_members_supporting: "Übersichtsseite Fördermitglieder"
         page_members_founding: "Übersichtsseite Gründungsmitglieder"
