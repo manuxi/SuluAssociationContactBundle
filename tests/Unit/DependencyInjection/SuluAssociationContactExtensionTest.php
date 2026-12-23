@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Manuxi\SuluAssociationContactBundle\Tests\Unit\DependencyInjection;
 
+use Manuxi\SuluAssociationContactBundle\Content\Select\ContactStatusSelect;
+use Manuxi\SuluAssociationContactBundle\Controller\Admin\AssociationContactController;
 use Manuxi\SuluAssociationContactBundle\DependencyInjection\SuluAssociationContactExtension;
 use Manuxi\SuluAssociationContactBundle\SuluAssociationContactBundle;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -84,6 +86,19 @@ class SuluAssociationContactExtensionTest extends TestCase
             'Manuxi\SuluAssociationContactBundle\Entity\Contact',
             $contactConfig['objects']['contact']['model']
         );
+    }
+
+    public function testServiceArgumentsMatchTheControllerConstructor(): void
+    {
+        $container = new ContainerBuilder();
+        $this->extension->load([], $container);
+
+        $arguments = $container->getDefinition(AssociationContactController::class)->getArguments();
+        $parameters = (new \ReflectionClass(AssociationContactController::class))->getConstructor()->getParameters();
+
+        self::assertCount(\count($parameters), $arguments);
+        self::assertSame(ContactStatusSelect::class, (string) $arguments[2]);
+        self::assertSame(ContactStatusSelect::class, (string) $parameters[2]->getType());
     }
 
     public function testPrependLeavesTheFrameworkConfigurationAlone(): void

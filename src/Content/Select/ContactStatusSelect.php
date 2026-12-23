@@ -107,6 +107,21 @@ class ContactStatusSelect
     }
 
     /**
+     * Turns a translation key into the abbreviation it stands for, other values are returned unchanged.
+     *
+     * The form default of versions up to 1.3.1 put the key itself into the data, so it can be found
+     * in the database.
+     */
+    public function normalize(string $value): string
+    {
+        if ('' !== $value && \array_key_exists($value, $this->typesMap)) {
+            return $this->translator->trans($value, [], 'admin');
+        }
+
+        return $value;
+    }
+
+    /**
      * The stored value of the default status, in the form the selection offers it.
      */
     public function getDefaultValue(): string

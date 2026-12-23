@@ -109,16 +109,30 @@ class ContactStatusSelectTest extends TestCase
         self::assertSame('association_contact.status.none', $descriptions['']);
         self::assertSame(
             'association_contact.status.description.active',
-            $descriptions['association_contact.status.short.active']
+            $descriptions['association_contact.status.short.active'],
         );
         self::assertCount(11, preg_grep('/^association_contact\.status\.description\./', $descriptions));
+    }
+
+    public function testNormalizeResolvesStoredTranslationKeys(): void
+    {
+        $translator = $this->createMock(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(
+            static fn (string $id): string => 'association_contact.status.short.active' === $id ? 'AM' : $id,
+        );
+        $statusSelect = new ContactStatusSelect($translator);
+
+        self::assertSame('AM', $statusSelect->normalize('association_contact.status.short.active'));
+        self::assertSame('AM', $statusSelect->normalize('AM'));
+        self::assertSame('XY', $statusSelect->normalize('XY'));
+        self::assertSame('', $statusSelect->normalize(''));
     }
 
     public function testDefaultValueIsOneOfTheOfferedValues(): void
     {
         $translator = $this->createMock(TranslatorInterface::class);
         $translator->method('trans')->willReturnCallback(
-            fn (string $id) => 'association_contact.status.short.active' === $id ? 'AM' : $id
+            static fn (string $id): string => 'association_contact.status.short.active' === $id ? 'AM' : $id,
         );
         $statusSelect = new ContactStatusSelect($translator);
 

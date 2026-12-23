@@ -19,6 +19,7 @@ class AssociationContactTwigExtensionTest extends TestCase
     protected function setUp(): void
     {
         $this->statusSelect = $this->createMock(ContactStatusSelect::class);
+        $this->statusSelect->method('normalize')->willReturnArgument(0);
         $this->extension = new AssociationContactTwigExtension($this->statusSelect);
     }
 

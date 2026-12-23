@@ -42,7 +42,7 @@ class AssociationContactTwigExtension extends AbstractExtension
 
         foreach($members as $member) {
             if ($member->getDisplayType() != 0) {
-                $short = (string) $member->getMemberStatus();
+                $short = $this->contactStatusSelect->normalize((string) $member->getMemberStatus());
                 $newValues[$short]['members'][] = $member;
                 if (!isset($newValues[$short]['title'])) {
                     $newValues[$short]['title'] = $values[$short] ?? $short;
