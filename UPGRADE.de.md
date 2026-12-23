@@ -16,20 +16,26 @@ php bin/websiteconsole cache:clear
 
 Anwendungen, die `framework.default_locale` setzen, bekommen jetzt ihren eigenen Wert; bisher hat das Bundle still `en` erzwungen. Nach dem Update sprachabhängige Ausgaben prüfen.
 
+Das Bundle liefert deutsche und englische Texte. Bei einer anderen Standardsprache Übersetzungen ergänzen oder `framework.translator.fallbacks: ['en']` setzen, sonst erscheinen Übersetzungsschlüssel statt der Titel.
+
+### Kürzel des Mitgliedsstatus
+
+Die gespeicherten Kürzel werden jetzt immer aus den englischen Übersetzungen gelesen. Überschreibt die Anwendung `association_contact.status.short.*` für eine andere Sprache, gehört das in den `en`-Katalog.
+
 ### Mitgliedsstatus als Übersetzungsschlüssel gespeichert
 
-Bis 1.3.1 hat das Formular bei Kontakten ohne Status den Übersetzungsschlüssel `association_contact.status.short.active` vorbelegt, und das Speichern des Tabs hat ihn abgelegt. Version 1.3.2 liest einen solchen Wert als `AM` und schreibt ihn beim nächsten Speichern des Tabs um; vorbelegt wird kein Status mehr. Vergleiche in eigenen Templates sehen bis dahin den gespeicherten Wert, deshalb diese Zeilen suchen:
+Bis 1.3.1 hat das Formular bei Kontakten ohne Status den Übersetzungsschlüssel `association_contact.status.short.active` vorbelegt, und das Speichern des Tabs hat ihn abgelegt. Version 1.3.2 liest einen solchen Wert als `AM` und belegt keinen Status mehr vor. Der gespeicherte Wert ändert sich erst, wenn der Tab dieses Kontakts gespeichert wird, und speichern lässt der Admin nur nach einer Änderung. Vergleiche in eigenen Templates sehen bis dahin den gespeicherten Wert, deshalb diese Zeilen suchen:
 
 ```sql
 SELECT id, firstName, lastName FROM co_contacts
 WHERE member_status = 'association_contact.status.short.active';
 ```
 
-Der Status war vorbelegt, nicht ausgewählt: für aktive Mitglieder `'AM'` setzen, für alle anderen `NULL`. Je nach Naming-Strategie der Anwendung heißt die Spalte `member_status` oder `memberStatus`.
+Der Status war vorbelegt, nicht ausgewählt: für aktive Mitglieder `'AM'` setzen, für alle anderen `NULL`. Der Schalter „Aktives Mitglied“ (`activeMember`) ist ein eigenes Feld und standardmäßig aus (`false`): `'AM'` schaltet ihn nicht ein, das also bei jedem dieser Kontakte von Hand entscheiden. Je nach Naming-Strategie der Anwendung heißt die Spalte `member_status` oder `memberStatus`.
 
 ### Admin-API
 
-Die API des Tabs nimmt nur noch an, was das Formular anbietet: Datumswerte als `YYYY-MM-DD`, als `memberStatus` eines der angebotenen Kürzel, als `displayType` `0`, `1` oder `2` und Wahrheitswerte für die Schalter. Andere Werte werden mit HTTP 400 beantwortet. Das betrifft nur eigene Aufrufe der API.
+Die API des Tabs und der Einstellungen nimmt nur noch an, was die Formulare anbieten: Datumswerte als `YYYY-MM-DD`, als `memberStatus` eines der angebotenen Kürzel, als `displayType` `0`, `1` oder `2`, Wahrheitswerte für die Schalter und Zeichenketten für die Seitenauswahlen. Andere Werte werden mit HTTP 400 beantwortet. Das betrifft nur eigene Aufrufe der API.
 
 ### Eigene Templates
 

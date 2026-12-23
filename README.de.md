@@ -87,9 +87,9 @@ Das Bundle ergänzt Spalten in `co_contacts` und legt die Tabelle `app_associati
 
 ## Werte des Mitgliedsstatus
 
-Der Status wird in `co_contacts.member_status` als **übersetztes Kürzel** gespeichert (`AM`, `PM`, `EM`, ...; Schlüssel `association_contact.status.short.*`), nicht als sprachunabhängiger Code. Deutsch und Englisch verwenden dieselben Kürzel.
+Der Status wird in `co_contacts.member_status` als **Kürzel** gespeichert (`AM`, `PM`, `EM`, ...), nicht als sprachunabhängiger Code. Die Kürzel werden immer aus den englischen Übersetzungen gelesen (Schlüssel `association_contact.status.short.*`, Domain `admin`), unabhängig von der Sprache der Anfrage.
 
-**Die Kürzel nicht ändern**, sobald Mitglieder gespeichert sind, weder durch Überschreiben der Übersetzungen in der Anwendung noch durch eine weitere Sprache mit anderen Kürzeln. Gespeicherte Werte gehörten sonst zu keinem Status mehr: Der Titel bliebe leer, `association_sorted_members()` würde diese Mitglieder unter dem gespeicherten Wert gruppieren, und Vergleiche in Templates träfen nicht mehr zu. Muss ein Kürzel doch geändert werden, auch die gespeicherten Werte in der Datenbank anpassen.
+**Die Kürzel nicht ändern**, sobald Mitglieder gespeichert sind, etwa durch Überschreiben dieser Schlüssel im `en`-Katalog der Anwendung. Gespeicherte Werte gehörten sonst zu keinem Status mehr: Der Titel bliebe leer, `association_sorted_members()` würde diese Mitglieder unter dem gespeicherten Wert gruppieren, und Vergleiche in Templates träfen nicht mehr zu. Muss ein Kürzel doch geändert werden, auch die gespeicherten Werte in der Datenbank anpassen.
 
 ## Dokumentation
 

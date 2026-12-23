@@ -87,9 +87,9 @@ The bundle adds columns to `co_contacts` and the table `app_association_contact_
 
 ## Member status values
 
-The status is stored in `co_contacts.member_status` as the **translated abbreviation** (`AM`, `PM`, `EM`, ...; keys `association_contact.status.short.*`), not as a language independent code. German and English use the same abbreviations.
+The status is stored in `co_contacts.member_status` as the **abbreviation** (`AM`, `PM`, `EM`, ...), not as a language independent code. The abbreviations are always read from the English translations (keys `association_contact.status.short.*`, domain `admin`), whatever the locale of the request.
 
-**Do not change the abbreviations** once members have been saved, neither by overriding the translations in your application nor by adding a language with different ones. Stored values would no longer match any status: the title would be empty, `association_sorted_members()` would group these members under the stored value, and comparisons in your templates would no longer match. If you have to change an abbreviation, update the stored values in the database as well.
+**Do not change the abbreviations** once members have been saved, for example by overriding these keys in the `en` catalogue of your application. Stored values would no longer match any status: the title would be empty, `association_sorted_members()` would group these members under the stored value, and comparisons in your templates would no longer match. If you have to change an abbreviation, update the stored values in the database as well.
 
 ## Documentation
 
