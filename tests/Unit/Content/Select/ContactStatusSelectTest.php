@@ -7,6 +7,8 @@ namespace Manuxi\SuluAssociationContactBundle\Tests\Unit\Content\Select;
 use Manuxi\SuluAssociationContactBundle\Content\Select\ContactStatusSelect;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\Loader\YamlFileLoader;
+use Symfony\Component\Translation\Translator;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[CoversClass(ContactStatusSelect::class)]
@@ -138,5 +140,24 @@ class ContactStatusSelectTest extends TestCase
 
         self::assertSame('AM', $statusSelect->getDefaultValue());
         self::assertContains('AM', array_column($statusSelect->getValues(), 'name'));
+    }
+
+    public function testAbbreviationsDoNotDependOnTheCurrentLocale(): void
+    {
+        // French without fallbacks: the bundle has no translations for it.
+        $translator = new Translator('fr');
+        $translator->addLoader('yaml', new YamlFileLoader());
+        foreach (['de', 'en'] as $locale) {
+            $file = __DIR__ . '/../../../../src/Resources/translations/admin.' . $locale . '.yaml';
+            $translator->addResource('yaml', $file, $locale, 'admin');
+        }
+        $statusSelect = new ContactStatusSelect($translator);
+
+        self::assertContains('VM', array_column($statusSelect->getValues(), 'name'));
+        self::assertArrayHasKey('AM', $statusSelect->getIndexedValues());
+        self::assertArrayHasKey('AM', $statusSelect->getIndexedValuesPlural());
+        self::assertSame('AM', $statusSelect->getDefaultValue());
+        self::assertSame('AM', $statusSelect->normalize('association_contact.status.short.active'));
+        self::assertNotSame('', $statusSelect->getValue('AM'));
     }
 }

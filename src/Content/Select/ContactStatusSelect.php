@@ -61,7 +61,7 @@ class ContactStatusSelect
     public function getValue(string $key): string
     {
         foreach ($this->typesMap as $short => $long) {
-            if ($short == $key || $this->translator->trans($short, [], 'admin') == $key) {
+            if ($short == $key || $this->abbreviation($short) == $key) {
                 return $this->translator->trans($long, [], 'admin');
             }
         }
@@ -75,7 +75,7 @@ class ContactStatusSelect
 
         foreach ($this->typesMap as $short => $long) {
             $values[] = [
-                'name'  => $this->translator->trans($short, [], 'admin'),
+                'name'  => $this->abbreviation($short),
                 'title' => $this->translator->trans($long, [], 'admin'),
                 'descr' => $this->translator->trans($this->descriptionTypesMap[$short], [], 'admin'),
             ];
@@ -89,7 +89,7 @@ class ContactStatusSelect
         $values = [];
 
         foreach ($this->typesMap as $short => $long) {
-            $values[$this->translator->trans($short, [], 'admin')] = $this->translator->trans($long, [], 'admin');
+            $values[$this->abbreviation($short)] = $this->translator->trans($long, [], 'admin');
         }
 
         return $values;
@@ -100,7 +100,7 @@ class ContactStatusSelect
         $values = [];
 
         foreach ($this->pluralTypesMap as $short => $long) {
-            $values[$this->translator->trans($short, [], 'admin')] = $this->translator->trans($long, [], 'admin');
+            $values[$this->abbreviation($short)] = $this->translator->trans($long, [], 'admin');
         }
 
         return $values;
@@ -115,7 +115,7 @@ class ContactStatusSelect
     public function normalize(string $value): string
     {
         if ('' !== $value && \array_key_exists($value, $this->typesMap)) {
-            return $this->translator->trans($value, [], 'admin');
+            return $this->abbreviation($value);
         }
 
         return $value;
@@ -126,7 +126,15 @@ class ContactStatusSelect
      */
     public function getDefaultValue(): string
     {
-        return $this->translator->trans($this->defaultValue, [], 'admin');
+        return $this->abbreviation($this->defaultValue);
     }
 
+    /**
+     * The abbreviation is what gets stored, so it must not depend on the locale of the request.
+     * The bundle has no translations besides English and German.
+     */
+    private function abbreviation(string $key): string
+    {
+        return $this->translator->trans($key, [], 'admin', 'en');
+    }
 }
