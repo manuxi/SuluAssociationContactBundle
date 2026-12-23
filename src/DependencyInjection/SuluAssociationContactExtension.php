@@ -50,12 +50,6 @@ class SuluAssociationContactExtension extends Extension implements PrependExtens
                 ],
             ]);
         }
-
-        $container->prependExtensionConfig('framework', [
-            'translator' => [
-                'paths' => [__DIR__ . '/../Resources/translations/'],
-            ],
-        ]);
     }
 
     public function load(array $configs, ContainerBuilder $container): void
