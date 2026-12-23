@@ -16,7 +16,7 @@ Es fügt im Sulu-Admin einen zusätzlichen Tab zum Kontakt-Bearbeitungsformular 
 ## Features
 
 ### Mitgliedschaftsverwaltung
-- **Mitgliedsstatus** - 11 konfigurierbare Status: aktiv, passiv, Ehren-, Förder-, Gründungs-, Jugend-, Vorstands-, Probe-, auswärtig, ruhend, Gast
+- **Mitgliedsstatus** - 11 Status: aktiv, passiv, Ehren-, Förder-, Gründungs-, Jugend-, Vorstands-, Probe-, auswärtig, ruhend, Gast ([wie sie gespeichert werden](#werte-des-mitgliedsstatus))
 - **Anzeige-Steuerung** - Konfigurierbar ob und wie Mitglieder auf der Webseite erscheinen (keine Anzeige, nur Vorname, voller Name)
 - **Daten** - Mitglied-seit-Datum, Ruht-seit-Datum
 - **Notizen** - Anmerkungen zur Mitgliedschaft
@@ -71,14 +71,12 @@ SuluAssociationContactBundle:
 ### Schritt 3: Datenbank aktualisieren
 
 ```bash
-# Prüfen, was erstellt wird
-php bin/console doctrine:schema:update --dump-sql
-
-# Migration ausführen
-php bin/console doctrine:schema:update --force
+# Migration erzeugen und vor dem Ausführen prüfen
+php bin/console doctrine:migrations:diff
+php bin/console doctrine:migrations:migrate
 ```
 
-Dabei sicherstellen, dass die Schema-Änderungen dieses Bundles verarbeitet werden!
+Das Bundle ergänzt Spalten in `co_contacts` und legt die Tabelle `app_association_contact_settings` an. Die erzeugte Migration kann auch andere offene Schema-Änderungen der Anwendung enthalten, alles Unerwünschte also entfernen. Ohne Doctrine Migrations die Ausgabe von `php bin/console doctrine:schema:update --dump-sql` prüfen und nur die Anweisungen für diese Tabellen ausführen; `--force` wendet alle Unterschiede an, nicht nur die dieses Bundles.
 
 ### Schritt 4: Berechtigungen erteilen
 
@@ -86,6 +84,22 @@ Dabei sicherstellen, dass die Schema-Änderungen dieses Bundles verarbeitet werd
 2. Passende Rolle finden
 3. Berechtigungen für "Contact/Settings" aktivieren
 4. Seite neuladen
+
+## Update von 1.2.x (Sulu 2)
+
+Ab Version 1.3 wird Sulu 3.0 vorausgesetzt, zuerst also die Anwendung auf Sulu 3 aktualisieren.
+
+1. In der Routen-Konfiguration auf `routes_admin.yaml` statt `routes_admin.yml` verweisen (siehe Schritt 2).
+2. `manuxi/sulu-app-settings-basic-bundle` wird nicht mehr benötigt. Die Einstellungen liegen jetzt unter **Kontakte > Einstellungen**.
+3. **Berechtigungen neu erteilen.** Der Sicherheitskontext wurde von `sulu.settings.app_settings_members` in `sulu.contacts.settings` umbenannt. Bestehende Rollen haben daher keinen Zugriff auf die Einstellungen, bis "Contacts / settings" für sie aktiviert ist (siehe Schritt 4).
+
+Datenbanktabellen und gespeicherte Daten bleiben gleich. Beim Update von 1.3.0 ist nur Schritt 3 nötig (dort hieß der Kontext `sulu.settings.association_contact`).
+
+## Werte des Mitgliedsstatus
+
+Der Status wird in `co_contacts.member_status` als **übersetztes Kürzel** gespeichert (`AM`, `PM`, `EM`, ...; Schlüssel `association_contact.status.short.*`), nicht als sprachunabhängiger Code. Deutsch und Englisch verwenden dieselben Kürzel.
+
+**Die Kürzel nicht ändern**, sobald Mitglieder gespeichert sind, weder durch Überschreiben der Übersetzungen in der Anwendung noch durch eine weitere Sprache mit anderen Kürzeln. Gespeicherte Werte gehörten sonst zu keinem Status mehr: Der Titel bliebe leer, `association_sorted_members()` würde diese Mitglieder unter dem gespeicherten Wert gruppieren, und Vergleiche in Templates träfen nicht mehr zu. Muss ein Kürzel doch geändert werden, auch die gespeicherten Werte in der Datenbank anpassen.
 
 ## Dokumentation
 

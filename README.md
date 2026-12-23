@@ -16,7 +16,7 @@ It adds an extra tab to the contact edit form in the Sulu admin with fields like
 ## Features
 
 ### Membership Management
-- **Member Status** - 11 configurable statuses: active, passive, honorary, supporting, founding, youth, board, probationary, external, dormant, guest
+- **Member Status** - 11 statuses: active, passive, honorary, supporting, founding, youth, board, probationary, external, dormant, guest ([how they are stored](#member-status-values))
 - **Display Control** - Configure if and how members appear on the website (no display, first name only, full name)
 - **Dates** - Member-since date, suspended-since date
 - **Notes** - Rich text notes on membership
@@ -71,14 +71,12 @@ SuluAssociationContactBundle:
 ### Step 3: Update the database
 
 ```bash
-# Check what will be created
-php bin/console doctrine:schema:update --dump-sql
-
-# Execute migration
-php bin/console doctrine:schema:update --force
+# Generate a migration, then review it before you run it
+php bin/console doctrine:migrations:diff
+php bin/console doctrine:migrations:migrate
 ```
 
-Make sure you only process this bundle's schema updates!
+The bundle adds columns to `co_contacts` and the table `app_association_contact_settings`. The generated migration can contain other pending schema changes of your application, so remove everything you do not want to apply. Without Doctrine Migrations, check the output of `php bin/console doctrine:schema:update --dump-sql` and execute only the statements for these tables; `--force` applies all differences, not only those of this bundle.
 
 ### Step 4: Grant permissions
 
@@ -86,6 +84,22 @@ Make sure you only process this bundle's schema updates!
 2. Find the appropriate role
 3. Enable permissions for "Contacts / settings"
 4. Reload the page
+
+## Upgrading from 1.2.x (Sulu 2)
+
+Version 1.3 and later require Sulu 3.0, so upgrade your application to Sulu 3 first.
+
+1. In your route configuration, point to `routes_admin.yaml` instead of `routes_admin.yml` (see step 2).
+2. `manuxi/sulu-app-settings-basic-bundle` is no longer required. The settings are now found under **Contacts > Settings**.
+3. **Grant the permissions again.** The security context was renamed from `sulu.settings.app_settings_members` to `sulu.contacts.settings`, so existing roles lose access to the settings until you enable "Contacts / settings" for them (see step 4).
+
+The database tables and the stored data stay the same. If you come from 1.3.0, only step 3 applies (the context was named `sulu.settings.association_contact` there).
+
+## Member status values
+
+The status is stored in `co_contacts.member_status` as the **translated abbreviation** (`AM`, `PM`, `EM`, ...; keys `association_contact.status.short.*`), not as a language independent code. German and English use the same abbreviations.
+
+**Do not change the abbreviations** once members have been saved, neither by overriding the translations in your application nor by adding a language with different ones. Stored values would no longer match any status: the title would be empty, `association_sorted_members()` would group these members under the stored value, and comparisons in your templates would no longer match. If you have to change an abbreviation, update the stored values in the database as well.
 
 ## Documentation
 
