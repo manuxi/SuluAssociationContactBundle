@@ -91,4 +91,32 @@ class AssociationContactTwigExtensionTest extends TestCase
         self::assertSame('Active Members', $result['AM']['title']);
         self::assertSame('Passive Members', $result['PM']['title']);
     }
+
+    public function testGetSortedMembersKeepsMembersWithUnknownOrMissingStatus(): void
+    {
+        $unknown = $this->createMock(Contact::class);
+        $unknown->method('getDisplayType')->willReturn(1);
+        $unknown->method('getMemberStatus')->willReturn('XY');
+
+        $missing = $this->createMock(Contact::class);
+        $missing->method('getDisplayType')->willReturn(2);
+        $missing->method('getMemberStatus')->willReturn(null);
+
+        $known = $this->createMock(Contact::class);
+        $known->method('getDisplayType')->willReturn(1);
+        $known->method('getMemberStatus')->willReturn('AM');
+
+        $this->statusSelect->method('getIndexedValuesPlural')->willReturn([
+            '' => 'No Status',
+            'AM' => 'Active Members',
+        ]);
+
+        $result = $this->extension->getSortedMembers([$unknown, $missing, $known]);
+
+        self::assertSame(['', 'AM', 'XY'], array_keys($result));
+        self::assertSame('No Status', $result['']['title']);
+        self::assertSame('XY', $result['XY']['title']);
+        self::assertSame([$missing], $result['']['members']);
+        self::assertSame([$unknown], $result['XY']['members']);
+    }
 }
