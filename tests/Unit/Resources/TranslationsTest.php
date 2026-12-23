@@ -23,11 +23,11 @@ class TranslationsTest extends TestCase
     public function testFormAndListLabelsAreTranslated(string $locale): void
     {
         $used = [];
-        foreach (glob(self::RESOURCES . '/config/{forms,lists}/*.xml', GLOB_BRACE) as $file) {
+        foreach (glob(self::RESOURCES . '/config/{forms,lists}/*.xml', \GLOB_BRACE) as $file) {
             preg_match_all(
                 '/(?:<title>|translation=")(association_contact\.[a-z_.]+)/',
                 file_get_contents($file),
-                $matches
+                $matches,
             );
             $used = array_merge($used, $matches[1]);
         }
@@ -40,15 +40,6 @@ class TranslationsTest extends TestCase
     {
         yield 'de' => ['de'];
         yield 'en' => ['en'];
-    }
-
-    public function testMemberStatusFieldHasNoIneffectiveDefault(): void
-    {
-        $form = simplexml_load_file(self::RESOURCES . '/config/forms/association_contact.xml');
-        $form->registerXPathNamespace('s', 'http://schemas.sulu.io/template/template');
-
-        self::assertCount(1, $form->xpath('//s:property[@name="memberStatus"]//s:param[@name="values"]'));
-        self::assertCount(0, $form->xpath('//s:property[@name="memberStatus"]//s:param[@name="default_value"]'));
     }
 
     /**

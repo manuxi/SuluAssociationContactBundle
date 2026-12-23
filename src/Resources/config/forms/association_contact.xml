@@ -58,7 +58,6 @@
                     </meta>
                     <params>
                         <param name="type" value="toggler"/>
-                        <param name="default_value" value="true"/>
                     </params>
                 </property>
                 <property name="memberSince" type="date" colspan="9">
@@ -73,7 +72,6 @@
                     </meta>
                     <params>
                         <param name="type" value="toggler"/>
-                        <param name="default_value" value="false"/>
                     </params>
                 </property>
                 <property name="membershipSuspendedSince" type="date" colspan="9" disabledCondition="membershipSuspended != true">
@@ -135,7 +133,6 @@
                     </meta>
                     <params>
                         <param name="type" value="toggler"/>
-                        <param name="default_value" value="false"/>
                     </params>
                 </property>
 
