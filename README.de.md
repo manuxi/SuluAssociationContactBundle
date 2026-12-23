@@ -82,18 +82,8 @@ Das Bundle ergänzt Spalten in `co_contacts` und legt die Tabelle `app_associati
 
 1. Navigation zu Sulu Admin > Einstellungen > Benutzerrollen
 2. Passende Rolle finden
-3. Berechtigungen für "Contact/Settings" aktivieren
+3. Berechtigungen für "Contacts / settings" aktivieren
 4. Seite neuladen
-
-## Update von 1.2.x (Sulu 2)
-
-Ab Version 1.3 wird Sulu 3.0 vorausgesetzt, zuerst also die Anwendung auf Sulu 3 aktualisieren.
-
-1. In der Routen-Konfiguration auf `routes_admin.yaml` statt `routes_admin.yml` verweisen (siehe Schritt 2).
-2. `manuxi/sulu-app-settings-basic-bundle` wird nicht mehr benötigt. Die Einstellungen liegen jetzt unter **Kontakte > Einstellungen**.
-3. **Berechtigungen neu erteilen.** Der Sicherheitskontext wurde von `sulu.settings.app_settings_members` in `sulu.contacts.settings` umbenannt. Bestehende Rollen haben daher keinen Zugriff auf die Einstellungen, bis "Contacts / settings" für sie aktiviert ist (siehe Schritt 4).
-
-Datenbanktabellen und gespeicherte Daten bleiben gleich. Beim Update von 1.3.0 ist nur Schritt 3 nötig (dort hieß der Kontext `sulu.settings.association_contact`).
 
 ## Werte des Mitgliedsstatus
 
@@ -103,6 +93,7 @@ Der Status wird in `co_contacts.member_status` als **übersetztes Kürzel** gesp
 
 ## Dokumentation
 
+- [Upgrade](UPGRADE.de.md) - Was beim Update des Bundles zu tun ist
 - [Einstellungen](docs/settings.de.md) - Konfigurationsoptionen
 - [Website-Controller](docs/website-controller.de.md) - Beispiel-Controller und Templates für das Frontend
 

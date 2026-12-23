@@ -85,16 +85,6 @@ The bundle adds columns to `co_contacts` and the table `app_association_contact_
 3. Enable permissions for "Contacts / settings"
 4. Reload the page
 
-## Upgrading from 1.2.x (Sulu 2)
-
-Version 1.3 and later require Sulu 3.0, so upgrade your application to Sulu 3 first.
-
-1. In your route configuration, point to `routes_admin.yaml` instead of `routes_admin.yml` (see step 2).
-2. `manuxi/sulu-app-settings-basic-bundle` is no longer required. The settings are now found under **Contacts > Settings**.
-3. **Grant the permissions again.** The security context was renamed from `sulu.settings.app_settings_members` to `sulu.contacts.settings`, so existing roles lose access to the settings until you enable "Contacts / settings" for them (see step 4).
-
-The database tables and the stored data stay the same. If you come from 1.3.0, only step 3 applies (the context was named `sulu.settings.association_contact` there).
-
 ## Member status values
 
 The status is stored in `co_contacts.member_status` as the **translated abbreviation** (`AM`, `PM`, `EM`, ...; keys `association_contact.status.short.*`), not as a language independent code. German and English use the same abbreviations.
@@ -103,6 +93,7 @@ The status is stored in `co_contacts.member_status` as the **translated abbrevia
 
 ## Documentation
 
+- [Upgrade](UPGRADE.md) - What to do when you update the bundle
 - [Settings](docs/settings.en.md) - Configuration options
 - [Website Controller](docs/website-controller.en.md) - Example controller and templates for the frontend
 
