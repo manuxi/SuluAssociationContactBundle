@@ -51,8 +51,7 @@ class SuluAssociationContactExtension extends Extension implements PrependExtens
             ]);
         }
 
-        $container->loadFromExtension('framework', [
-            'default_locale' => 'en',
+        $container->prependExtensionConfig('framework', [
             'translator' => [
                 'paths' => [__DIR__ . '/../Resources/translations/'],
             ],

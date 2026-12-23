@@ -7,7 +7,10 @@ namespace Manuxi\SuluAssociationContactBundle\Tests\Unit\DependencyInjection;
 use Manuxi\SuluAssociationContactBundle\DependencyInjection\SuluAssociationContactExtension;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\DependencyInjection\Configuration as FrameworkConfiguration;
+use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Extension\ExtensionInterface;
 
 #[CoversClass(SuluAssociationContactExtension::class)]
 class SuluAssociationContactExtensionTest extends TestCase
@@ -32,8 +35,6 @@ class SuluAssociationContactExtensionTest extends TestCase
             ->willReturnCallback(function (string $name, array $config) use (&$prependedConfigs) {
                 $prependedConfigs[$name][] = $config;
             });
-
-        $container->method('loadFromExtension');
 
         $this->extension->prepend($container);
 
@@ -73,8 +74,6 @@ class SuluAssociationContactExtensionTest extends TestCase
                 $prependedConfigs[$name][] = $config;
             });
 
-        $container->method('loadFromExtension');
-
         $this->extension->prepend($container);
 
         self::assertArrayHasKey('sulu_contact', $prependedConfigs);
@@ -88,23 +87,42 @@ class SuluAssociationContactExtensionTest extends TestCase
 
     public function testPrependRegistersTranslations(): void
     {
-        $container = $this->createMock(ContainerBuilder::class);
-        $container->method('hasExtension')->willReturn(false);
-
-        $frameworkConfig = null;
-        $container->method('loadFromExtension')
-            ->willReturnCallback(function (string $name, array $config) use (&$frameworkConfig, $container) {
-                if ($name === 'framework') {
-                    $frameworkConfig = $config;
-                }
-
-                return $container;
-            });
+        $container = $this->createContainerWithFramework();
 
         $this->extension->prepend($container);
 
-        self::assertNotNull($frameworkConfig);
-        self::assertSame('en', $frameworkConfig['default_locale']);
-        self::assertCount(1, $frameworkConfig['translator']['paths']);
+        $configs = $container->getExtensionConfig('framework');
+
+        self::assertCount(1, $configs);
+        self::assertSame(['translator'], array_keys($configs[0]));
+        self::assertCount(1, $configs[0]['translator']['paths']);
+        self::assertDirectoryExists($configs[0]['translator']['paths'][0]);
+    }
+
+    public function testPrependKeepsDefaultLocaleOfTheApplication(): void
+    {
+        $container = $this->createContainerWithFramework();
+        $container->loadFromExtension('framework', ['default_locale' => 'de']);
+
+        $this->extension->prepend($container);
+
+        $config = (new Processor())->processConfiguration(
+            new FrameworkConfiguration(false),
+            $container->getExtensionConfig('framework')
+        );
+
+        self::assertSame('de', $config['default_locale']);
+        self::assertCount(1, $config['translator']['paths']);
+    }
+
+    private function createContainerWithFramework(): ContainerBuilder
+    {
+        $framework = $this->createMock(ExtensionInterface::class);
+        $framework->method('getAlias')->willReturn('framework');
+
+        $container = new ContainerBuilder();
+        $container->registerExtension($framework);
+
+        return $container;
     }
 }
