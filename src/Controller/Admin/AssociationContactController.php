@@ -16,6 +16,7 @@ use Sulu\Component\Security\SecuredControllerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -100,7 +101,7 @@ class AssociationContactController extends AbstractRestController implements Sec
     private function mapDataToEntity(array $data, Contact $entity): void
     {
         if (\array_key_exists('memberStatus', $data)) {
-            $entity->setMemberStatus($data['memberStatus']);
+            $entity->setMemberStatus($this->readString($data, 'memberStatus', 255));
         }
 
         if (\array_key_exists('activeMember', $data)) {
@@ -108,9 +109,7 @@ class AssociationContactController extends AbstractRestController implements Sec
         }
 
         if (\array_key_exists('memberSince', $data)) {
-            $entity->setMemberSince(
-                $data['memberSince'] ? new \DateTimeImmutable($data['memberSince']) : null
-            );
+            $entity->setMemberSince($this->readDate($data, 'memberSince'));
         }
 
         if (\array_key_exists('membershipSuspended', $data)) {
@@ -118,29 +117,27 @@ class AssociationContactController extends AbstractRestController implements Sec
         }
 
         if (\array_key_exists('membershipSuspendedSince', $data)) {
-            $entity->setMembershipSuspendedSince(
-                $data['membershipSuspendedSince'] ? new \DateTimeImmutable($data['membershipSuspendedSince']) : null
-            );
+            $entity->setMembershipSuspendedSince($this->readDate($data, 'membershipSuspendedSince'));
         }
 
         if (\array_key_exists('membershipNotes', $data)) {
-            $entity->setMembershipNotes($data['membershipNotes']);
+            $entity->setMembershipNotes($this->readString($data, 'membershipNotes'));
         }
 
         if (\array_key_exists('memberPrefix', $data)) {
-            $entity->setMemberPrefix($data['memberPrefix']);
+            $entity->setMemberPrefix($this->readString($data, 'memberPrefix', 255));
         }
 
         if (\array_key_exists('memberSuffix', $data)) {
-            $entity->setMemberSuffix($data['memberSuffix']);
+            $entity->setMemberSuffix($this->readString($data, 'memberSuffix', 255));
         }
 
         if (\array_key_exists('annotations', $data)) {
-            $entity->setAnnotations($data['annotations']);
+            $entity->setAnnotations($this->readString($data, 'annotations'));
         }
 
         if (\array_key_exists('motivation', $data)) {
-            $entity->setMotivation($data['motivation']);
+            $entity->setMotivation($this->readString($data, 'motivation'));
         }
 
         if (\array_key_exists('deceased', $data)) {
@@ -148,14 +145,72 @@ class AssociationContactController extends AbstractRestController implements Sec
         }
 
         if (\array_key_exists('deceasedDate', $data)) {
-            $entity->setDeceasedDate(
-                $data['deceasedDate'] ? new \DateTimeImmutable($data['deceasedDate']) : null
-            );
+            $entity->setDeceasedDate($this->readDate($data, 'deceasedDate'));
         }
 
         if (\array_key_exists('displayType', $data)) {
-            $entity->setDisplayType($data['displayType'] !== null ? (int) $data['displayType'] : null);
+            $entity->setDisplayType($this->readInteger($data, 'displayType'));
         }
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function readString(array $data, string $field, ?int $maxLength = null): ?string
+    {
+        $value = $data[$field];
+
+        if (null !== $value && !\is_string($value)) {
+            throw new BadRequestHttpException(\sprintf('"%s" must be a string.', $field));
+        }
+
+        if (null !== $value && null !== $maxLength && mb_strlen($value) > $maxLength) {
+            throw new BadRequestHttpException(\sprintf('"%s" must not be longer than %d characters.', $field, $maxLength));
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function readDate(array $data, string $field): ?\DateTimeImmutable
+    {
+        $value = $data[$field];
+
+        if (null === $value || '' === $value) {
+            return null;
+        }
+
+        // Only the leading date is relevant, a time sent along with it is accepted.
+        if (\is_string($value) && preg_match('/^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}(?::\d{2})?)?$/D', $value, $matches)) {
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $matches[1]);
+
+            // Rejects dates like 2026-02-31, which would roll over to the next month.
+            if ($date && $date->format('Y-m-d') === $matches[1]) {
+                return $date;
+            }
+        }
+
+        throw new BadRequestHttpException(\sprintf('"%s" must be a date in the format YYYY-MM-DD.', $field));
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function readInteger(array $data, string $field): ?int
+    {
+        $value = $data[$field];
+
+        if (null === $value) {
+            return null;
+        }
+
+        if ('' !== $value && false === filter_var($value, \FILTER_VALIDATE_INT)) {
+            throw new BadRequestHttpException(\sprintf('"%s" must be an integer.', $field));
+        }
+
+        return (int) $value;
     }
 
     public function getSecurityContext(): string
