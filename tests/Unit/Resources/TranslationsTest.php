@@ -23,7 +23,11 @@ class TranslationsTest extends TestCase
     public function testFormAndListLabelsAreTranslated(string $locale): void
     {
         $used = [];
-        foreach (glob(self::RESOURCES . '/config/{forms,lists}/*.xml', \GLOB_BRACE) as $file) {
+        $files = array_merge(
+            glob(self::RESOURCES . '/config/forms/*.xml'),
+            glob(self::RESOURCES . '/config/lists/*.xml'),
+        );
+        foreach ($files as $file) {
             preg_match_all(
                 '/(?:<title>|translation=")(association_contact\.[a-z_.]+)/',
                 file_get_contents($file),
