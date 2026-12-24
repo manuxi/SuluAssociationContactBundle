@@ -14,6 +14,7 @@ use Sulu\Bundle\WebsiteBundle\Resolver\TemplateAttributeResolverInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Twig\Environment;
 
@@ -34,10 +35,14 @@ class MemberController
     {
         $contact = $this->contactRepository->findById($id);
 
+        if (null === $contact) {
+            throw new NotFoundHttpException();
+        }
+
         // Nur Mitglieder mit gesetztem Status und Anzeigetyp anzeigen
         if (0 === $contact->getDisplayType()
             || null === $contact->getDisplayType()
-            || 0 === strlen($contact->getMemberStatus())
+            || '' === (string) $contact->getMemberStatus()
         ) {
             return new RedirectResponse('/');
         }
@@ -55,7 +60,7 @@ class MemberController
 ### Erklärung
 
 - Der Controller nutzt Sulus `ContactRepositoryInterface`, um den erweiterten Kontakt zu laden
-- Mitglieder ohne `displayType` oder `memberStatus` werden per Redirect geschützt
+- Unbekannte IDs werden mit 404 beantwortet, Mitglieder ohne `displayType` oder `memberStatus` per Redirect geschützt
 - Der `TemplateAttributeResolver` stellt sicher, dass alle Sulu-Template-Variablen (z.B. `content`, `extension`) verfügbar sind
 - Die Route ist mehrsprachig konfiguriert (`/mitglieder/` bzw. `/members/`)
 
@@ -124,6 +129,23 @@ class MemberController
 | `association_all_member_status()` | Gibt alle Status-Optionen als Array zurück |
 | `association_single_member_status(key)` | Gibt den übersetzten Langnamen für einen Status-Kurzschlüssel zurück |
 | `association_sorted_members(members)` | Gruppiert und sortiert Mitglieder nach Status |
+
+## Status-Auswahl als Twig-Global (optional)
+
+Wer den Status-Dienst direkt in Templates braucht, kann ihn in der Anwendung als Twig-Global eintragen. Das Bundle registriert dieses Global nicht selbst.
+
+```yaml
+# config/packages/twig.yaml
+twig:
+    globals:
+        association_contact_status_select: '@Manuxi\SuluAssociationContactBundle\Content\Select\ContactStatusSelect'
+```
+
+```twig
+{{ association_contact_status_select.getValue(member.memberStatus|default('')) }}
+```
+
+Verfügbar sind `getValue(kuerzel)`, `getValues()`, `getIndexedValues()`, `getIndexedValuesPlural()` und `getDefaultValue()`. Zu den gespeicherten Werten siehe [Werte des Mitgliedsstatus](../README.de.md#werte-des-mitgliedsstatus).
 
 ## Mitglieder-Übersicht mit Gruppierung
 

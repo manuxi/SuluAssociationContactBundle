@@ -16,7 +16,7 @@ Es fügt im Sulu-Admin einen zusätzlichen Tab zum Kontakt-Bearbeitungsformular 
 ## Features
 
 ### Mitgliedschaftsverwaltung
-- **Mitgliedsstatus** - 11 konfigurierbare Status: aktiv, passiv, Ehren-, Förder-, Gründungs-, Jugend-, Vorstands-, Probe-, auswärtig, ruhend, Gast
+- **Mitgliedsstatus** - 11 Status: aktiv, passiv, Ehren-, Förder-, Gründungs-, Jugend-, Vorstands-, Probe-, auswärtig, ruhend, Gast ([wie sie gespeichert werden](#werte-des-mitgliedsstatus))
 - **Anzeige-Steuerung** - Konfigurierbar ob und wie Mitglieder auf der Webseite erscheinen (keine Anzeige, nur Vorname, voller Name)
 - **Daten** - Mitglied-seit-Datum, Ruht-seit-Datum
 - **Notizen** - Anmerkungen zur Mitgliedschaft
@@ -71,24 +71,29 @@ SuluAssociationContactBundle:
 ### Schritt 3: Datenbank aktualisieren
 
 ```bash
-# Prüfen, was erstellt wird
-php bin/console doctrine:schema:update --dump-sql
-
-# Migration ausführen
-php bin/console doctrine:schema:update --force
+# Migration erzeugen und vor dem Ausführen prüfen
+php bin/console doctrine:migrations:diff
+php bin/console doctrine:migrations:migrate
 ```
 
-Dabei sicherstellen, dass die Schema-Änderungen dieses Bundles verarbeitet werden!
+Das Bundle ergänzt Spalten in `co_contacts` und legt die Tabelle `app_association_contact_settings` an. Die erzeugte Migration kann auch andere offene Schema-Änderungen der Anwendung enthalten, alles Unerwünschte also entfernen. Ohne Doctrine Migrations die Ausgabe von `php bin/console doctrine:schema:update --dump-sql` prüfen und nur die Anweisungen für diese Tabellen ausführen; `--force` wendet alle Unterschiede an, nicht nur die dieses Bundles.
 
 ### Schritt 4: Berechtigungen erteilen
 
 1. Navigation zu Sulu Admin > Einstellungen > Benutzerrollen
 2. Passende Rolle finden
-3. Berechtigungen für "Contact/Settings" aktivieren
+3. Berechtigungen für "Contacts / settings" aktivieren
 4. Seite neuladen
+
+## Werte des Mitgliedsstatus
+
+Der Status wird in `co_contacts.member_status` als **Kürzel** gespeichert (`AM`, `PM`, `EM`, ...), nicht als sprachunabhängiger Code. Die Kürzel werden immer aus den englischen Übersetzungen gelesen (Schlüssel `association_contact.status.short.*`, Domain `admin`), unabhängig von der Sprache der Anfrage.
+
+**Die Kürzel nicht ändern**, sobald Mitglieder gespeichert sind, etwa durch Überschreiben dieser Schlüssel im `en`-Katalog der Anwendung. Gespeicherte Werte gehörten sonst zu keinem Status mehr: Der Titel bliebe leer, `association_sorted_members()` würde diese Mitglieder unter dem gespeicherten Wert gruppieren, und Vergleiche in Templates träfen nicht mehr zu. Muss ein Kürzel doch geändert werden, auch die gespeicherten Werte in der Datenbank anpassen.
 
 ## Dokumentation
 
+- [Upgrade](UPGRADE.de.md) - Was beim Update des Bundles zu tun ist
 - [Einstellungen](docs/settings.de.md) - Konfigurationsoptionen
 - [Website-Controller](docs/website-controller.de.md) - Beispiel-Controller und Templates für das Frontend
 

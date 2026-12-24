@@ -39,17 +39,17 @@ class ContactStatusSelect
     ];
     private array $descriptionTypesMap = [
         ''                                              => 'association_contact.status.none',
-        'association_contact.status.short.board'        => 'association_contact.status.plural.long.board',
-        'association_contact.status.short.honorary'     => 'association_contact.status.plural.long.honorary',
-        'association_contact.status.short.supporting'   => 'association_contact.status.plural.long.supporting',
-        'association_contact.status.short.founding'     => 'association_contact.status.plural.long.founding',
-        'association_contact.status.short.youth'        => 'association_contact.status.plural.long.youth',
-        'association_contact.status.short.active'       => 'association_contact.status.plural.long.active',
-        'association_contact.status.short.passive'      => 'association_contact.status.plural.long.passive',
-        'association_contact.status.short.probationary' => 'association_contact.status.plural.long.probationary',
-        'association_contact.status.short.external'     => 'association_contact.status.plural.long.external',
-        'association_contact.status.short.dormant'      => 'association_contact.status.plural.long.dormant',
-        'association_contact.status.short.guest'        => 'association_contact.status.plural.long.guest',
+        'association_contact.status.short.board'        => 'association_contact.status.description.board',
+        'association_contact.status.short.honorary'     => 'association_contact.status.description.honorary',
+        'association_contact.status.short.supporting'   => 'association_contact.status.description.supporting',
+        'association_contact.status.short.founding'     => 'association_contact.status.description.founding',
+        'association_contact.status.short.youth'        => 'association_contact.status.description.youth',
+        'association_contact.status.short.active'       => 'association_contact.status.description.active',
+        'association_contact.status.short.passive'      => 'association_contact.status.description.passive',
+        'association_contact.status.short.probationary' => 'association_contact.status.description.probationary',
+        'association_contact.status.short.external'     => 'association_contact.status.description.external',
+        'association_contact.status.short.dormant'      => 'association_contact.status.description.dormant',
+        'association_contact.status.short.guest'        => 'association_contact.status.description.guest',
     ];
     private string $defaultValue = 'association_contact.status.short.active';
 
@@ -61,7 +61,7 @@ class ContactStatusSelect
     public function getValue(string $key): string
     {
         foreach ($this->typesMap as $short => $long) {
-            if ($short == $key || $this->translator->trans($short, [], 'admin') == $key) {
+            if ($short == $key || $this->abbreviation($short) == $key) {
                 return $this->translator->trans($long, [], 'admin');
             }
         }
@@ -75,7 +75,7 @@ class ContactStatusSelect
 
         foreach ($this->typesMap as $short => $long) {
             $values[] = [
-                'name'  => $this->translator->trans($short, [], 'admin'),
+                'name'  => $this->abbreviation($short),
                 'title' => $this->translator->trans($long, [], 'admin'),
                 'descr' => $this->translator->trans($this->descriptionTypesMap[$short], [], 'admin'),
             ];
@@ -89,7 +89,7 @@ class ContactStatusSelect
         $values = [];
 
         foreach ($this->typesMap as $short => $long) {
-            $values[$this->translator->trans($short, [], 'admin')] = $this->translator->trans($long, [], 'admin');
+            $values[$this->abbreviation($short)] = $this->translator->trans($long, [], 'admin');
         }
 
         return $values;
@@ -100,15 +100,41 @@ class ContactStatusSelect
         $values = [];
 
         foreach ($this->pluralTypesMap as $short => $long) {
-            $values[$this->translator->trans($short, [], 'admin')] = $this->translator->trans($long, [], 'admin');
+            $values[$this->abbreviation($short)] = $this->translator->trans($long, [], 'admin');
         }
 
         return $values;
     }
 
-    public function getDefaultValue(): string
+    /**
+     * Turns a translation key into the abbreviation it stands for, other values are returned unchanged.
+     *
+     * The form default of versions up to 1.3.1 put the key itself into the data, so it can be found
+     * in the database.
+     */
+    public function normalize(string $value): string
     {
-        return $this->defaultValue;
+        if ('' !== $value && \array_key_exists($value, $this->typesMap)) {
+            return $this->abbreviation($value);
+        }
+
+        return $value;
     }
 
+    /**
+     * The stored value of the default status, in the form the selection offers it.
+     */
+    public function getDefaultValue(): string
+    {
+        return $this->abbreviation($this->defaultValue);
+    }
+
+    /**
+     * The abbreviation is what gets stored, so it must not depend on the locale of the request.
+     * The bundle has no translations besides English and German.
+     */
+    private function abbreviation(string $key): string
+    {
+        return $this->translator->trans($key, [], 'admin', 'en');
+    }
 }

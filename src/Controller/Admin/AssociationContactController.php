@@ -6,6 +6,7 @@ namespace Manuxi\SuluAssociationContactBundle\Controller\Admin;
 
 use Doctrine\ORM\EntityManagerInterface;
 use FOS\RestBundle\View\ViewHandlerInterface;
+use Manuxi\SuluAssociationContactBundle\Content\Select\ContactStatusSelect;
 use Manuxi\SuluAssociationContactBundle\Domain\Event\ContactDataModifiedEvent;
 use Manuxi\SuluAssociationContactBundle\Entity\Contact;
 use Sulu\Bundle\ActivityBundle\Application\Collector\DomainEventCollectorInterface;
@@ -16,6 +17,7 @@ use Sulu\Component\Security\SecuredControllerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -23,9 +25,15 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 #[Route(path: 'association-contact')]
 class AssociationContactController extends AbstractRestController implements SecuredControllerInterface
 {
+    use RequestValueTrait;
+
+    /** The options of the form field: not shown, first name only, full name. */
+    private const DISPLAY_TYPES = [0, 1, 2];
+
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly DomainEventCollectorInterface $domainEventCollector,
+        private readonly ContactStatusSelect $contactStatusSelect,
         ViewHandlerInterface $viewHandler,
         ?TokenStorageInterface $tokenStorage = null,
     ) {
@@ -78,7 +86,9 @@ class AssociationContactController extends AbstractRestController implements Sec
     {
         return [
             'id' => $entity->getId(),
-            'memberStatus' => $entity->getMemberStatus(),
+            'memberStatus' => null === $entity->getMemberStatus()
+                ? null
+                : $this->contactStatusSelect->normalize($entity->getMemberStatus()),
             'memberSince' => $entity->getMemberSince()?->format('Y-m-d'),
             'activeMember' => $entity->isActiveMember(),
             'membershipSuspended' => $entity->isMembershipSuspended(),
@@ -100,62 +110,123 @@ class AssociationContactController extends AbstractRestController implements Sec
     private function mapDataToEntity(array $data, Contact $entity): void
     {
         if (\array_key_exists('memberStatus', $data)) {
-            $entity->setMemberStatus($data['memberStatus']);
+            $entity->setMemberStatus($this->readMemberStatus($data, $entity->getMemberStatus()));
         }
 
         if (\array_key_exists('activeMember', $data)) {
-            $entity->setActiveMember((bool) $data['activeMember']);
+            $entity->setActiveMember($this->readBoolean($data, 'activeMember'));
         }
 
         if (\array_key_exists('memberSince', $data)) {
-            $entity->setMemberSince(
-                $data['memberSince'] ? new \DateTimeImmutable($data['memberSince']) : null
-            );
+            $entity->setMemberSince($this->readDate($data, 'memberSince'));
         }
 
         if (\array_key_exists('membershipSuspended', $data)) {
-            $entity->setMembershipSuspended((bool) $data['membershipSuspended']);
+            $entity->setMembershipSuspended($this->readBoolean($data, 'membershipSuspended'));
         }
 
         if (\array_key_exists('membershipSuspendedSince', $data)) {
-            $entity->setMembershipSuspendedSince(
-                $data['membershipSuspendedSince'] ? new \DateTimeImmutable($data['membershipSuspendedSince']) : null
-            );
+            $entity->setMembershipSuspendedSince($this->readDate($data, 'membershipSuspendedSince'));
         }
 
         if (\array_key_exists('membershipNotes', $data)) {
-            $entity->setMembershipNotes($data['membershipNotes']);
+            $entity->setMembershipNotes($this->readString($data, 'membershipNotes'));
         }
 
         if (\array_key_exists('memberPrefix', $data)) {
-            $entity->setMemberPrefix($data['memberPrefix']);
+            $entity->setMemberPrefix($this->readString($data, 'memberPrefix', 255));
         }
 
         if (\array_key_exists('memberSuffix', $data)) {
-            $entity->setMemberSuffix($data['memberSuffix']);
+            $entity->setMemberSuffix($this->readString($data, 'memberSuffix', 255));
         }
 
         if (\array_key_exists('annotations', $data)) {
-            $entity->setAnnotations($data['annotations']);
+            $entity->setAnnotations($this->readString($data, 'annotations'));
         }
 
         if (\array_key_exists('motivation', $data)) {
-            $entity->setMotivation($data['motivation']);
+            $entity->setMotivation($this->readString($data, 'motivation'));
         }
 
         if (\array_key_exists('deceased', $data)) {
-            $entity->setDeceased((bool) $data['deceased']);
+            $entity->setDeceased($this->readBoolean($data, 'deceased'));
         }
 
         if (\array_key_exists('deceasedDate', $data)) {
-            $entity->setDeceasedDate(
-                $data['deceasedDate'] ? new \DateTimeImmutable($data['deceasedDate']) : null
-            );
+            $entity->setDeceasedDate($this->readDate($data, 'deceasedDate'));
         }
 
         if (\array_key_exists('displayType', $data)) {
-            $entity->setDisplayType($data['displayType'] !== null ? (int) $data['displayType'] : null);
+            $entity->setDisplayType($this->readDisplayType($data));
         }
+    }
+
+    /**
+     * Accepts the offered values. A value that is already stored may be sent back unchanged,
+     * otherwise a contact with an outdated status could not be saved at all.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function readMemberStatus(array $data, ?string $current): ?string
+    {
+        $value = $this->readString($data, 'memberStatus');
+
+        if (null === $value) {
+            return null;
+        }
+
+        $status = $this->contactStatusSelect->normalize($value);
+
+        if ($value === $current || \in_array($status, \array_column($this->contactStatusSelect->getValues(), 'name'), true)) {
+            return $status;
+        }
+
+        throw new BadRequestHttpException('"memberStatus" is not one of the offered values.');
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function readDate(array $data, string $field): ?\DateTimeImmutable
+    {
+        $value = $data[$field];
+
+        if (null === $value || '' === $value) {
+            return null;
+        }
+
+        if (\is_string($value) && \preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value)) {
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+
+            // Rejects dates like 2026-02-31, which would roll over to the next month.
+            if ($date && $date->format('Y-m-d') === $value) {
+                return $date;
+            }
+        }
+
+        throw new BadRequestHttpException(\sprintf('"%s" must be a date in the format YYYY-MM-DD.', $field));
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function readDisplayType(array $data): ?int
+    {
+        $value = $data['displayType'];
+
+        if (null === $value) {
+            return null;
+        }
+
+        // filter_var() would read true as 1.
+        $displayType = \is_bool($value) ? null : \filter_var($value, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE);
+
+        if (!\in_array($displayType, self::DISPLAY_TYPES, true)) {
+            throw new BadRequestHttpException('"displayType" must be 0, 1 or 2.');
+        }
+
+        return $displayType;
     }
 
     public function getSecurityContext(): string

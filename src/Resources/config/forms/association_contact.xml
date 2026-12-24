@@ -17,7 +17,6 @@
                         <title>association_contact.membership.member_status</title>
                     </meta>
                     <params>
-                        <param name="default_value" type="expression" value="service('Manuxi\\SuluAssociationContactBundle\\Content\\Select\\ContactStatusSelect').getDefaultValue()"/>
                         <param name="values" type="expression" value="service('Manuxi\\SuluAssociationContactBundle\\Content\\Select\\ContactStatusSelect').getValues()"/>
                     </params>
                 </property>
@@ -59,7 +58,6 @@
                     </meta>
                     <params>
                         <param name="type" value="toggler"/>
-                        <param name="default_value" value="true"/>
                     </params>
                 </property>
                 <property name="memberSince" type="date" colspan="9">
@@ -74,7 +72,6 @@
                     </meta>
                     <params>
                         <param name="type" value="toggler"/>
-                        <param name="default_value" value="false"/>
                     </params>
                 </property>
                 <property name="membershipSuspendedSince" type="date" colspan="9" disabledCondition="membershipSuspended != true">
@@ -136,7 +133,6 @@
                     </meta>
                     <params>
                         <param name="type" value="toggler"/>
-                        <param name="default_value" value="false"/>
                     </params>
                 </property>
 

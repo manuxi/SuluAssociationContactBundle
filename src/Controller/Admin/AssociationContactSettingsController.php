@@ -18,6 +18,8 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 #[Route('/admin/api')]
 class AssociationContactSettingsController extends AbstractRestController implements SecuredControllerInterface
 {
+    use RequestValueTrait;
+
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         ViewHandlerInterface $viewHandler,
@@ -96,63 +98,63 @@ class AssociationContactSettingsController extends AbstractRestController implem
     private function mapDataToEntity(array $data, AssociationContactSettings $entity): void
     {
         if (\array_key_exists('toggleHeader', $data)) {
-            $entity->setToggleHeader($data['toggleHeader']);
+            $entity->setToggleHeader(null === $data['toggleHeader'] ? null : $this->readBoolean($data, 'toggleHeader'));
         }
 
         if (\array_key_exists('toggleHero', $data)) {
-            $entity->setToggleHero($data['toggleHero']);
+            $entity->setToggleHero(null === $data['toggleHero'] ? null : $this->readBoolean($data, 'toggleHero'));
         }
 
         if (\array_key_exists('toggleBreadcrumbs', $data)) {
-            $entity->setToggleBreadcrumbs($data['toggleBreadcrumbs']);
+            $entity->setToggleBreadcrumbs(null === $data['toggleBreadcrumbs'] ? null : $this->readBoolean($data, 'toggleBreadcrumbs'));
         }
 
         if (\array_key_exists('pageMembers', $data)) {
-            $entity->setPageMembers($data['pageMembers']);
+            $entity->setPageMembers($this->readString($data, 'pageMembers', 255));
         }
 
         if (\array_key_exists('pageMembersActive', $data)) {
-            $entity->setPageMembersActive($data['pageMembersActive']);
+            $entity->setPageMembersActive($this->readString($data, 'pageMembersActive', 255));
         }
 
         if (\array_key_exists('pageMembersPassive', $data)) {
-            $entity->setPageMembersPassive($data['pageMembersPassive']);
+            $entity->setPageMembersPassive($this->readString($data, 'pageMembersPassive', 255));
         }
 
         if (\array_key_exists('pageMembersHonorary', $data)) {
-            $entity->setPageMembersHonorary($data['pageMembersHonorary']);
+            $entity->setPageMembersHonorary($this->readString($data, 'pageMembersHonorary', 255));
         }
 
         if (\array_key_exists('pageMembersSupporting', $data)) {
-            $entity->setPageMembersSupporting($data['pageMembersSupporting']);
+            $entity->setPageMembersSupporting($this->readString($data, 'pageMembersSupporting', 255));
         }
 
         if (\array_key_exists('pageMembersFounding', $data)) {
-            $entity->setPageMembersFounding($data['pageMembersFounding']);
+            $entity->setPageMembersFounding($this->readString($data, 'pageMembersFounding', 255));
         }
 
         if (\array_key_exists('pageMembersYouth', $data)) {
-            $entity->setPageMembersYouth($data['pageMembersYouth']);
+            $entity->setPageMembersYouth($this->readString($data, 'pageMembersYouth', 255));
         }
 
         if (\array_key_exists('pageMembersBoard', $data)) {
-            $entity->setPageMembersBoard($data['pageMembersBoard']);
+            $entity->setPageMembersBoard($this->readString($data, 'pageMembersBoard', 255));
         }
 
         if (\array_key_exists('pageMembersProbationary', $data)) {
-            $entity->setPageMembersProbationary($data['pageMembersProbationary']);
+            $entity->setPageMembersProbationary($this->readString($data, 'pageMembersProbationary', 255));
         }
 
         if (\array_key_exists('pageMembersExternal', $data)) {
-            $entity->setPageMembersExternal($data['pageMembersExternal']);
+            $entity->setPageMembersExternal($this->readString($data, 'pageMembersExternal', 255));
         }
 
         if (\array_key_exists('pageMembersDormant', $data)) {
-            $entity->setPageMembersDormant($data['pageMembersDormant']);
+            $entity->setPageMembersDormant($this->readString($data, 'pageMembersDormant', 255));
         }
 
         if (\array_key_exists('pageMembersGuest', $data)) {
-            $entity->setPageMembersGuest($data['pageMembersGuest']);
+            $entity->setPageMembersGuest($this->readString($data, 'pageMembersGuest', 255));
         }
     }
 

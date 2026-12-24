@@ -16,7 +16,7 @@ It adds an extra tab to the contact edit form in the Sulu admin with fields like
 ## Features
 
 ### Membership Management
-- **Member Status** - 11 configurable statuses: active, passive, honorary, supporting, founding, youth, board, probationary, external, dormant, guest
+- **Member Status** - 11 statuses: active, passive, honorary, supporting, founding, youth, board, probationary, external, dormant, guest ([how they are stored](#member-status-values))
 - **Display Control** - Configure if and how members appear on the website (no display, first name only, full name)
 - **Dates** - Member-since date, suspended-since date
 - **Notes** - Rich text notes on membership
@@ -71,14 +71,12 @@ SuluAssociationContactBundle:
 ### Step 3: Update the database
 
 ```bash
-# Check what will be created
-php bin/console doctrine:schema:update --dump-sql
-
-# Execute migration
-php bin/console doctrine:schema:update --force
+# Generate a migration, then review it before you run it
+php bin/console doctrine:migrations:diff
+php bin/console doctrine:migrations:migrate
 ```
 
-Make sure you only process this bundle's schema updates!
+The bundle adds columns to `co_contacts` and the table `app_association_contact_settings`. The generated migration can contain other pending schema changes of your application, so remove everything you do not want to apply. Without Doctrine Migrations, check the output of `php bin/console doctrine:schema:update --dump-sql` and execute only the statements for these tables; `--force` applies all differences, not only those of this bundle.
 
 ### Step 4: Grant permissions
 
@@ -87,8 +85,15 @@ Make sure you only process this bundle's schema updates!
 3. Enable permissions for "Contacts / settings"
 4. Reload the page
 
+## Member status values
+
+The status is stored in `co_contacts.member_status` as the **abbreviation** (`AM`, `PM`, `EM`, ...), not as a language independent code. The abbreviations are always read from the English translations (keys `association_contact.status.short.*`, domain `admin`), whatever the locale of the request.
+
+**Do not change the abbreviations** once members have been saved, for example by overriding these keys in the `en` catalogue of your application. Stored values would no longer match any status: the title would be empty, `association_sorted_members()` would group these members under the stored value, and comparisons in your templates would no longer match. If you have to change an abbreviation, update the stored values in the database as well.
+
 ## Documentation
 
+- [Upgrade](UPGRADE.md) - What to do when you update the bundle
 - [Settings](docs/settings.en.md) - Configuration options
 - [Website Controller](docs/website-controller.en.md) - Example controller and templates for the frontend
 

@@ -4,6 +4,7 @@ services:
         arguments:
             - '@doctrine.orm.entity_manager'
             - '@sulu_activity.domain_event_collector'
+            - '@Manuxi\SuluAssociationContactBundle\Content\Select\ContactStatusSelect'
             - '@fos_rest.view_handler.default'
             - '@security.token_storage'
         tags:

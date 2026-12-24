@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace Manuxi\SuluAssociationContactBundle\Tests\Unit\DependencyInjection;
 
+use Manuxi\SuluAssociationContactBundle\Content\Select\ContactStatusSelect;
+use Manuxi\SuluAssociationContactBundle\Controller\Admin\AssociationContactController;
 use Manuxi\SuluAssociationContactBundle\DependencyInjection\SuluAssociationContactExtension;
+use Manuxi\SuluAssociationContactBundle\SuluAssociationContactBundle;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\DependencyInjection\FrameworkExtension;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Extension\ExtensionInterface;
+use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
 
 #[CoversClass(SuluAssociationContactExtension::class)]
 class SuluAssociationContactExtensionTest extends TestCase
@@ -32,8 +38,6 @@ class SuluAssociationContactExtensionTest extends TestCase
             ->willReturnCallback(function (string $name, array $config) use (&$prependedConfigs) {
                 $prependedConfigs[$name][] = $config;
             });
-
-        $container->method('loadFromExtension');
 
         $this->extension->prepend($container);
 
@@ -73,8 +77,6 @@ class SuluAssociationContactExtensionTest extends TestCase
                 $prependedConfigs[$name][] = $config;
             });
 
-        $container->method('loadFromExtension');
-
         $this->extension->prepend($container);
 
         self::assertArrayHasKey('sulu_contact', $prependedConfigs);
@@ -86,25 +88,75 @@ class SuluAssociationContactExtensionTest extends TestCase
         );
     }
 
-    public function testPrependRegistersTranslations(): void
+    public function testServiceArgumentsMatchTheControllerConstructor(): void
     {
-        $container = $this->createMock(ContainerBuilder::class);
-        $container->method('hasExtension')->willReturn(false);
+        $container = new ContainerBuilder();
+        $this->extension->load([], $container);
 
-        $frameworkConfig = null;
-        $container->method('loadFromExtension')
-            ->willReturnCallback(function (string $name, array $config) use (&$frameworkConfig, $container) {
-                if ($name === 'framework') {
-                    $frameworkConfig = $config;
-                }
+        $arguments = $container->getDefinition(AssociationContactController::class)->getArguments();
+        $parameters = (new \ReflectionClass(AssociationContactController::class))->getConstructor()->getParameters();
 
-                return $container;
-            });
+        self::assertCount(\count($parameters), $arguments);
+        self::assertSame(ContactStatusSelect::class, (string) $arguments[2]);
+        self::assertSame(ContactStatusSelect::class, (string) $parameters[2]->getType());
+    }
+
+    public function testPrependLeavesTheFrameworkConfigurationAlone(): void
+    {
+        $container = $this->createContainerWithFramework();
+        $container->loadFromExtension('framework', ['default_locale' => 'de']);
 
         $this->extension->prepend($container);
 
-        self::assertNotNull($frameworkConfig);
-        self::assertSame('en', $frameworkConfig['default_locale']);
-        self::assertCount(1, $frameworkConfig['translator']['paths']);
+        self::assertSame([['default_locale' => 'de']], $container->getExtensionConfig('framework'));
+    }
+
+    public function testSymfonyLoadsTheBundleTranslationsOnItsOwn(): void
+    {
+        $bundle = new SuluAssociationContactBundle();
+        $container = new ContainerBuilder(new ParameterBag([
+            'kernel.debug' => false,
+            'kernel.environment' => 'test',
+            'kernel.runtime_environment' => 'test',
+            'kernel.build_id' => 'test',
+            'kernel.container_class' => 'TestContainer',
+            'kernel.charset' => 'UTF-8',
+            'kernel.project_dir' => sys_get_temp_dir(),
+            'kernel.build_dir' => sys_get_temp_dir(),
+            'kernel.cache_dir' => sys_get_temp_dir(),
+            'kernel.share_dir' => sys_get_temp_dir(),
+            'kernel.logs_dir' => sys_get_temp_dir(),
+            'kernel.bundles' => ['SuluAssociationContactBundle' => SuluAssociationContactBundle::class],
+            'kernel.bundles_metadata' => ['SuluAssociationContactBundle' => [
+                'path' => $bundle->getPath(),
+                'namespace' => $bundle->getNamespace(),
+            ]],
+        ]));
+
+        // No translator.paths here: only what Symfony finds by itself.
+        (new FrameworkExtension())->load([['translator' => ['enabled' => true]]], $container);
+
+        $options = $container->getDefinition('translator.default')->getArgument(4);
+        $files = array_map(
+            static fn (string $file): string => str_replace('\\', '/', $file),
+            array_merge(...array_values($options['resource_files'])),
+        );
+
+        foreach (['de', 'en'] as $locale) {
+            $expected = str_replace('\\', '/', $bundle->getPath()) . '/Resources/translations/admin.' . $locale . '.yaml';
+
+            self::assertContains($expected, $files);
+        }
+    }
+
+    private function createContainerWithFramework(): ContainerBuilder
+    {
+        $framework = $this->createMock(ExtensionInterface::class);
+        $framework->method('getAlias')->willReturn('framework');
+
+        $container = new ContainerBuilder();
+        $container->registerExtension($framework);
+
+        return $container;
     }
 }

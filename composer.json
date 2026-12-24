@@ -11,6 +11,10 @@
     ],
     "homepage": "https://github.com/manuxi/SuluAssociationContactBundle",
     "license": "MIT",
+    "support": {
+        "issues": "https://github.com/manuxi/SuluAssociationContactBundle/issues",
+        "source": "https://github.com/manuxi/SuluAssociationContactBundle"
+    },
     "authors": [
         {
             "name": "Manuxi",
